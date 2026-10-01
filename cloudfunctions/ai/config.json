@@ -6,6 +6,13 @@
   },
   "envVariables": {},
   "timeout": 60,
+  "triggers": [
+    {
+      "name": "weekPushTimer",
+      "type": "timer",
+      "config": "0 0 20 * * SUN *"
+    }
+  ],
   "installDependency": {
     "enable": true
   }
