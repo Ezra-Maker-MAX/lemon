@@ -1,0 +1,55 @@
+<view class="page-body">
+  <!-- hero：薄荷绿签名 -->
+  <view class="en-hero">
+    <view class="en-hero-title">柠檬单词 🍋</view>
+    <view class="en-hero-sub">PEP 人教版 · 四线三格 · {{bookLabel}}</view>
+  </view>
+
+  <view class="page-body">
+    <!-- 册切换 -->
+    <view class="card">
+      <view class="tag tag-mint">选册</view>
+      <view class="chip-row">
+        <view
+          wx:for="{{books}}" wx:key="key"
+          class="chip {{bookKey === item.key ? 'chip-on' : ''}}"
+          bindtap="onPickBook" data-key="{{item.key}}"
+        >{{item.grade}}年级{{item.label}}</view>
+      </view>
+
+      <view class="tag tag-mint">选单元</view>
+      <view class="chip-row">
+        <view
+          wx:for="{{units}}" wx:key="unit"
+          class="chip {{unit === item.unit ? 'chip-on' : ''}}"
+          bindtap="onPickUnit" data-unit="{{item.unit}}"
+        >Unit {{item.unit}}</view>
+      </view>
+    </view>
+
+    <!-- 词卡：四线三格 -->
+    <view class="card en-words-card">
+      <view class="tag tag-mint">{{unitTitle}}</view>
+      <view class="muted en-hint">点单词听发音，跟读两遍再动笔</view>
+      <view class="en-word-row" wx:for="{{words}}" wx:key="en" bindtap="onSpeak" data-en="{{item.en}}">
+        <view class="four-line">
+          <text class="four-line-word">{{item.en}}</text>
+        </view>
+        <view class="en-zh">{{item.zh}}</view>
+        <view class="en-speak">🔊</view>
+      </view>
+
+      <view class="btn-primary en-start" bindtap="goDictation">听音拼写 · 开始报默</view>
+    </view>
+
+    <!-- 错词复习 -->
+    <view class="card en-wrong-card" bindtap="goWrongReview">
+      <view class="en-wrong-left">
+        <view class="en-wrong-title">🎯 错词复习</view>
+        <view class="muted en-wrong-sub">拼错过的词，连对 3 次自动出池</view>
+      </view>
+      <view class="en-wrong-badge {{wrongCount ? '' : 'is-empty'}}">{{wrongCount}}</view>
+    </view>
+    <view class="en-stats-link" bindtap="goStats">📊 错词统计</view>
+  </view>
+</view>

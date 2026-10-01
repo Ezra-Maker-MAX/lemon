@@ -1,0 +1,54 @@
+<view class="page-body">
+  <!-- 教材信息头 -->
+  <view class="grade-head">
+    <view class="grade-main">三年级 · 人教版</view>
+    <view class="term-switch">
+      <view class="term-option {{term === 1 ? 'active' : ''}}" bindtap="pickTerm" data-term="1">上册</view>
+      <view class="term-option {{term === 2 ? 'active' : ''}}" bindtap="pickTerm" data-term="2">下册</view>
+    </view>
+  </view>
+
+  <!-- 单元网格 -->
+  <view class="card">
+    <view class="section-label">选择单元</view>
+    <view class="unit-grid">
+      <view
+        wx:for="{{units}}"
+        wx:key="unit"
+        class="unit-cell {{currentUnit === item.unit ? 'unit-active' : ''}}"
+        bindtap="pickUnit"
+        data-unit="{{item.unit}}"
+      >
+        <view class="unit-name">{{item.title}}</view>
+        <view class="unit-count muted">认 {{item.counts.shizi}} · 写 {{item.counts.xiezi}} · 词 {{item.counts.ciyu}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 表类型 -->
+  <view class="card">
+    <view class="section-label">表类型</view>
+    <view class="list-type-row">
+      <view class="type-btn {{listType === 'shizi' ? 'type-active' : ''}} type-blue" bindtap="pickListType" data-type="shizi">识字表</view>
+      <view class="type-btn {{listType === 'xiezi' ? 'type-active' : ''}} type-green" bindtap="pickListType" data-type="xiezi">写字表</view>
+      <view class="type-btn {{listType === 'ciyu' ? 'type-active' : ''}} type-amber" bindtap="pickListType" data-type="ciyu">词语表</view>
+    </view>
+    <view class="muted type-hint">识字表为会认字（报默认读，预习用）</view>
+  </view>
+
+  <!-- 词数 -->
+  <view class="card">
+    <view class="section-label">报默词数</view>
+    <view class="stepper-row">
+      <view class="step-btn" bindtap="decCount">−</view>
+      <view class="step-num">{{count}} 词</view>
+      <view class="step-btn" bindtap="incCount">＋</view>
+    </view>
+    <view class="muted type-hint">本表共 {{poolSize}} 词，顺序可在设置页改为随机</view>
+  </view>
+
+  <view class="start-row">
+    <view class="btn-primary start-btn start-flex" bindtap="startDictation">开始报默</view>
+    <view class="btn-ghost start-btn start-flex" bindtap="startPhoto">📷 拍照批改</view>
+  </view>
+</view>

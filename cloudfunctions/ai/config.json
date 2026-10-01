@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "openapi": []
+  },
+  "envVariables": {},
+  "timeout": 60,
+  "installDependency": {
+    "enable": true
+  }
+}
