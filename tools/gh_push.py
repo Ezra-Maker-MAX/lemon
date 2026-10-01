@@ -100,6 +100,9 @@ def main():
     jobs.append(("tools/auto-check-d11.js", "tools/auto-check-d11.js", "D11: handwriting dictation + explain self-check"))
     jobs.append(("tools/auto-check-d12.js", "tools/auto-check-d12.js", "D12: g3-term2 vocab + en-stats self-check"))
     jobs.append(("tools/check-explain.js", "tools/check-explain.js", "B: explain (Agnes LLM) cloud probe"))
+    jobs.append(("tools/auto-check-d13.js", "tools/auto-check-d13.js", "D13: grade4 vocab + poem illustration + subscribe self-check"))
+    jobs.append(("tools/add-agnes-config.js", "tools/add-agnes-config.js", "D13: agnes client-direct config writer"))
+    jobs.append(("docs/设计文档.md", "docs/设计文档.md", "E: design doc v2.0"))
     jobs.append(("tools/turso-probe.js", "tools/turso-probe.js", "Turso cloud sync probe"))
     jobs.append(("tools/check-cloud-ocr.js", "tools/check-cloud-ocr.js", "D4: cloud OCR probe"))
     for cf in ("cloudfunctions/ai/index.js", "cloudfunctions/ai/package.json", "cloudfunctions/ai/secret.example.json"):
