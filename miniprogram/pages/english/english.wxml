@@ -46,7 +46,7 @@
     <view class="card en-wrong-card" bindtap="goWrongReview">
       <view class="en-wrong-left">
         <view class="en-wrong-title">🎯 错词复习</view>
-        <view class="muted en-wrong-sub">拼错过的词，连对 3 次自动出池</view>
+        <view class="muted en-wrong-sub">拼错过的词，按 1/2/4/7/15 天复习后出池</view>
       </view>
       <view class="en-wrong-badge {{wrongCount ? '' : 'is-empty'}}">{{wrongCount}}</view>
     </view>

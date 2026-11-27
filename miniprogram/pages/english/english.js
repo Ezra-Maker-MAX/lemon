@@ -40,7 +40,7 @@ Page({
     });
     this.loadUnit(1);
     this.setData({
-      wrongCount: (wx.getStorageSync("wrong_book_en") || []).length,
+      wrongCount: store.getEnWrongBook().length,
     });
   },
 

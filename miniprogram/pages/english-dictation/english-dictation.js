@@ -31,10 +31,13 @@ Page({
   onLoad(options) {
     store.initDefaults();
     if (options.mode === "review") {
-      const pool = wx.getStorageSync("wrong_book_en") || [];
-      const picked = pool
-        .slice()
-        .sort(() => Math.random() - 0.5)
+      // 到期词优先（间隔重复）；不足 10 个再从未到期词补足
+      const due = store.getEnDueWrongBook();
+      const all = store.getEnWrongBook();
+      const dueSet = new Set(due.map((x) => x.en));
+      const rest = all.filter((x) => !dueSet.has(x.en)).sort(() => Math.random() - 0.5);
+      const picked = due
+        .concat(rest)
         .slice(0, 10)
         .map((x) => ({ en: x.en, zh: x.zh, status: "pending" }));
       this.unitData = { unit: 0 };
@@ -231,22 +234,9 @@ Page({
     this.setData({ explain: { ...local, level: 1 } });
   },
 
-  /* 英语错词本：独立 storage，最多记 100 条 */
+  /* 英语错词本：间隔重复（1/2/4/7/15 天），与语文共用 store 层 */
   recordWrong(w, ok) {
-    const list = wx.getStorageSync("wrong_book_en") || [];
-    let item = list.find((x) => x.en === w.en);
-    if (!item) {
-      if (ok) return;
-      item = { en: w.en, zh: w.zh, wrongCount: 0 };
-      list.push(item);
-    }
-    if (ok) item.okStreak = (item.okStreak || 0) + 1;
-    else {
-      item.wrongCount = (item.wrongCount || 0) + 1;
-      item.okStreak = 0;
-    }
-    const kept = list.filter((x) => !(x.okStreak >= 3)).slice(-100);
-    wx.setStorageSync("wrong_book_en", kept);
+    store.updateEnWrongBook(w, ok);
   },
 
   finish(words) {

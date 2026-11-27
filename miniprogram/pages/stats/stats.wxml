@@ -1,0 +1,98 @@
+<view class="wrap">
+  <!-- 连续天数 -->
+  <view class="streak-card">
+    <view class="streak-flame">🍋</view>
+    <view class="streak-main">
+      <view class="streak-num">{{streak}}<text class="streak-unit">天</text></view>
+      <view class="streak-sub">连续学习 · 每天进步一点点</view>
+    </view>
+  </view>
+
+  <!-- 语文 / 英语 正确率对比 -->
+  <view class="card">
+    <view class="card-title">近 7 天分科正确率</view>
+    <view class="subj-row">
+      <view class="subj-label">语文</view>
+      <view class="subj-track">
+        <view class="subj-fill cn" style="width: {{subject.chinese.pct === null ? 0 : subject.chinese.pct}}%"></view>
+      </view>
+      <view class="subj-pct {{subject.chinese.pct !== null && subject.chinese.pct < 60 ? 'low' : ''}}">{{subject.chinese.pct === null ? '—' : subject.chinese.pct + '%'}}</view>
+    </view>
+    <view class="subj-row">
+      <view class="subj-label">英语</view>
+      <view class="subj-track">
+        <view class="subj-fill en" style="width: {{subject.english.pct === null ? 0 : subject.english.pct}}%"></view>
+      </view>
+      <view class="subj-pct {{subject.english.pct !== null && subject.english.pct < 60 ? 'low' : ''}}">{{subject.english.pct === null ? '—' : subject.english.pct + '%'}}</view>
+    </view>
+    <view class="muted subj-foot">本周语文 {{cn.total}} 词 / 英语 {{en.total}} 词</view>
+  </view>
+
+  <!-- 分科 tab -->
+  <view class="seg">
+    <view class="seg-item {{tab === 'cn' ? 'on' : ''}}" bindtap="onTab" data-tab="cn">语文</view>
+    <view class="seg-item {{tab === 'en' ? 'on' : ''}}" bindtap="onTab" data-tab="en">英语</view>
+  </view>
+
+  <block wx:if="{{tab === 'cn'}}">
+    <view class="card">
+      <view class="card-title">语文 · 近 7 天报默量</view>
+      <view class="bars">
+        <view class="bar-col" wx:for="{{cn.days}}" wx:key="label">
+          <view class="bar-track">
+            <view class="bar-fill" style="height: {{item.h}}%"></view>
+          </view>
+          <view class="bar-count">{{item.pct === null ? '·' : item.pct + '%'}}</view>
+          <view class="bar-label">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="muted">{{cn.sessions}} 次报默 · 共 {{cn.total}} 词 · 对 {{cn.correct}} 词</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">错词复习阶段</view>
+      <view class="bars">
+        <view class="bar-col" wx:for="{{cn.stageBars}}" wx:key="label">
+          <view class="bar-track">
+            <view class="bar-fill stage" style="height: {{item.h}}%"></view>
+          </view>
+          <view class="bar-count">{{item.count}}</view>
+          <view class="bar-label">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="muted">在池 {{cn.wrongCount}} 词 · 按 1/2/4/7/15 天递进，5 轮后出池</view>
+      <view class="btn-ghost stat-btn" bindtap="goWrongBook">查看错题本</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="card">
+      <view class="card-title">英语 · 近 7 天报默量</view>
+      <view class="bars">
+        <view class="bar-col" wx:for="{{en.days}}" wx:key="label">
+          <view class="bar-track">
+            <view class="bar-fill en" style="height: {{item.h}}%"></view>
+          </view>
+          <view class="bar-count">{{item.pct === null ? '·' : item.pct + '%'}}</view>
+          <view class="bar-label">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="muted">{{en.sessions}} 次报默 · 共 {{en.total}} 词 · 对 {{en.correct}} 词</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">错词复习阶段</view>
+      <view class="bars">
+        <view class="bar-col" wx:for="{{en.stageBars}}" wx:key="label">
+          <view class="bar-track">
+            <view class="bar-fill stage" style="height: {{item.h}}%"></view>
+          </view>
+          <view class="bar-count">{{item.count}}</view>
+          <view class="bar-label">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="muted">在池 {{en.wrongCount}} 词 · 与语文同款间隔重复</view>
+      <view class="btn-ghost stat-btn" bindtap="goEnReview">英语错词详情</view>
+    </view>
+  </block>
+</view>

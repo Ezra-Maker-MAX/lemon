@@ -5,6 +5,7 @@ const KEYS = {
   SETTINGS: "settings",
   SESSIONS: "dictation_sessions",
   WRONG: "wrong_book",
+  EN_WRONG: "wrong_book_en",
   PROGRESS: "progress",
 };
 
@@ -50,6 +51,7 @@ function initDefaults() {
   if (!get(KEYS.PROFILE, null)) set(KEYS.PROFILE, DEFAULT_PROFILE);
   if (!get(KEYS.SESSIONS, null)) set(KEYS.SESSIONS, []);
   if (!get(KEYS.WRONG, null)) set(KEYS.WRONG, []);
+  if (!get(KEYS.EN_WRONG, null)) set(KEYS.EN_WRONG, []);
 }
 
 /* ---------- 教材 profile ---------- */
@@ -249,6 +251,60 @@ function dueText(w) {
   return `${d.getMonth() + 1}-${p(d.getDate())}`;
 }
 
+/* ------- 英语错词池（v0.9.0 与语文对齐的间隔重复） -------
+   独立 key wrong_book_en；{en, zh, wrongCount, okStreak, stage, dueAt, mastered}
+   兼容旧数据：无 stage 按 0；okStreak 保留展示但毕业改由 stage 决定。 */
+function updateEnWrongBook(w, ok) {
+  const list = get(KEYS.EN_WRONG, []);
+  let item = list.find((x) => x.en === w.en);
+  if (!item) {
+    if (ok) return null;
+    item = {
+      en: w.en,
+      zh: w.zh || "",
+      wrongCount: 0,
+      okStreak: 0,
+      stage: 0,
+      dueAt: "",
+      mastered: false,
+    };
+    list.push(item);
+  }
+  if (item.mastered) return item;
+  if (typeof item.stage !== "number") item.stage = 0;
+  if (ok) {
+    item.okStreak = (item.okStreak || 0) + 1;
+    item.stage += 1;
+    if (item.stage >= REVIEW_INTERVALS.length) {
+      item.mastered = true;
+      item.dueAt = "";
+    } else {
+      item.dueAt = dueAfter(item.stage);
+    }
+  } else {
+    item.wrongCount = (item.wrongCount || 0) + 1;
+    item.okStreak = 0;
+    item.stage = 0;
+    item.dueAt = dueAfter(0);
+    if (w.zh) item.zh = w.zh;
+  }
+  set(KEYS.EN_WRONG, list.filter((x) => !x.mastered).slice(-100));
+  return item;
+}
+
+const getEnWrongBook = () => get(KEYS.EN_WRONG, []).filter((w) => !w.mastered);
+
+/** 英语到期错词（含旧数据无 dueAt 者），按到期时间优先 */
+const getEnDueWrongBook = () =>
+  getEnWrongBook()
+    .filter((w) => !w.dueAt || new Date(w.dueAt).getTime() <= Date.now())
+    .sort((a, b) => {
+      const ta = a.dueAt ? new Date(a.dueAt).getTime() : 0;
+      const tb = b.dueAt ? new Date(b.dueAt).getTime() : 0;
+      if (ta !== tb) return ta - tb;
+      return (b.wrongCount || 0) - (a.wrongCount || 0);
+    });
+
 /* ---------- 报默断点 ---------- */
 const getProgress = () => get(KEYS.PROGRESS, null);
 const saveProgress = (p) => set(KEYS.PROGRESS, p);
@@ -401,6 +457,9 @@ module.exports = {
   getWrongBook,
   getDueWrongBook,
   dueText,
+  updateEnWrongBook,
+  getEnWrongBook,
+  getEnDueWrongBook,
   REVIEW_INTERVALS,
   getProgress,
   saveProgress,

@@ -1,19 +1,20 @@
 const store = require("../../utils/store");
 
 /* 英语错题独立统计页（D-⑥）
-   数据源：wrong_book_en（{en, zh, wrongCount, okStreak}）+ sessions(mode=english) */
+   数据源：store.getEnWrongBook()（{en, zh, wrongCount, stage, dueAt, mastered}）+ sessions(mode=english)
+   v0.9.0：错词池改间隔重复，展示复习阶段与下次复习日期 */
 Page({
   data: {
     pending: 0, // 待复习词数（错词池剩余）
     totalWrong: 0, // 累计拼错次数
     recentRate: 0, // 最近 7 次英语报默正确率 %
     days: [], // 最近 7 天每天拼错次数 [{label, count, isMax}]
-    top: [], // Top10 错词榜 [{en, zh, wrongCount, okStreak}]
+    top: [], // Top10 错词榜 [{en, zh, wrongCount, stage, dots, dueText}]
     empty: true,
   },
 
   onShow() {
-    const wrongList = wx.getStorageSync("wrong_book_en") || [];
+    const wrongList = store.getEnWrongBook();
     const sessions = store
       .getSessions()
       .filter((s) => s.mode === "english");
@@ -48,11 +49,17 @@ Page({
       d.pct = Math.round((d.count / maxCount) * 100);
     });
 
-    // Top10 错词榜
+    // Top10 错词榜：5 点=复习阶段，dueText=下次复习日期或"待复习"
     const top = wrongList
       .slice()
       .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0))
-      .slice(0, 10);
+      .slice(0, 10)
+      .map((w) => ({
+        ...w,
+        stage: w.stage || 0,
+        dots: [1, 2, 3, 4, 5].map((n) => n <= (w.stage || 0)),
+        dueText: store.dueText(w),
+      }));
 
     this.setData({
       pending: wrongList.length,

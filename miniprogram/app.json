@@ -14,7 +14,8 @@
     "pages/custom-list/custom-list",
     "pages/english/english",
     "pages/english-dictation/english-dictation",
-    "pages/en-stats/en-stats"
+    "pages/en-stats/en-stats",
+    "pages/stats/stats"
   ],
   "window": {
     "navigationBarBackgroundColor": "#FFD43B",

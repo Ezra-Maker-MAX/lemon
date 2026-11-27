@@ -66,7 +66,7 @@
 
   <!-- 统计卡 -->
   <view class="card" bindtap="goWrongBook">
-    <view class="tag tag-green">学习统计</view>
+    <view class="tag tag-green">学习统计 · 分科详情 ›</view>
     <view class="stat-row">
       <view class="stat-block">
         <view class="stat-num">{{weeklyAccuracy === null ? '—' : weeklyAccuracy + '%'}}</view>

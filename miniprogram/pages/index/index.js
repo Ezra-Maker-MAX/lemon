@@ -59,7 +59,7 @@ Page({
     wx.navigateTo({ url: "/pages/vocab/vocab" });
   },
   goWrongBook() {
-    wx.switchTab({ url: "/pages/wrong-book/wrong-book" });
+    wx.navigateTo({ url: "/pages/stats/stats" });
   },
   goPinyinWrite() {
     wx.navigateTo({ url: "/pages/pinyin-write/pinyin-write" });

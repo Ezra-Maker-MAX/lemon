@@ -33,6 +33,7 @@
   <!-- Top10 错词榜 -->
   <view class="card">
     <view class="card-title">最常拼错的词 TOP10</view>
+    <view class="muted top-hint">绿点=复习阶段（1/2/4/7/15 天），5 点满后出池</view>
     <view wx:if="{{top.length}}">
       <view class="rank-row" wx:for="{{top}}" wx:key="en">
         <view class="rank-no {{index < 3 ? 'is-hot' : ''}}">{{index + 1}}</view>
@@ -41,11 +42,13 @@
           <view class="rank-zh">{{item.zh}}</view>
         </view>
         <view class="rank-streak">
-          <view class="dot {{item.okStreak >= 1 ? 'on' : ''}}"></view>
-          <view class="dot {{item.okStreak >= 2 ? 'on' : ''}}"></view>
-          <view class="dot {{item.okStreak >= 3 ? 'on' : ''}}"></view>
+          <view class="dot {{item.dots[0] ? 'on' : ''}}"></view>
+          <view class="dot {{item.dots[1] ? 'on' : ''}}"></view>
+          <view class="dot {{item.dots[2] ? 'on' : ''}}"></view>
+          <view class="dot {{item.dots[3] ? 'on' : ''}}"></view>
+          <view class="dot {{item.dots[4] ? 'on' : ''}}"></view>
         </view>
-        <view class="rank-count">错 {{item.wrongCount}} 次</view>
+        <view class="rank-count">错 {{item.wrongCount}} 次 · {{item.dueText}}</view>
       </view>
     </view>
     <view class="empty-tip" wx:else>错词池是空的，真棒！继续保持 🍋</view>

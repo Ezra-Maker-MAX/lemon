@@ -10,11 +10,11 @@
         <view class="btn-primary sh-start" bindtap="onGenerate">生成练习单</view>
       </block>
       <block wx:else>
-        <view class="sec-label">单元</view>
+        <view class="sec-label">单元（可多选，一次生成多张）</view>
         <view class="chip-row">
           <view
             wx:for="{{units}}" wx:key="unit"
-            class="chip {{unit === item.unit ? 'chip-on' : ''}}"
+            class="chip {{item.selected ? 'chip-on' : ''}}"
             bindtap="onPickUnit" data-unit="{{item.unit}}"
           >{{item.title}}</view>
         </view>
@@ -26,7 +26,7 @@
           <view class="chip chip-amber {{listType === 'ciyu' ? 'chip-on' : ''}}" bindtap="onPickList" data-list="ciyu">词语表</view>
         </view>
 
-        <view class="btn-primary sh-start" bindtap="onGenerate">生成练习单（随机 16 词）</view>
+        <view class="btn-primary sh-start" bindtap="onGenerate">生成练习单（已选 {{selectedCount}} 单元 · 每单元随机 16 词）</view>
       </block>
     </view>
   </block>
@@ -37,6 +37,14 @@
       <view class="btn-ghost sh-tool-btn" bindtap="onBack">‹ 重选</view>
       <view class="btn-ghost sh-tool-btn" bindtap="onShuffle">🔀 换一批</view>
       <view class="btn-ghost sh-tool-btn" bindtap="onExport">🖼 存为图片</view>
+    </view>
+
+    <!-- 批量翻页 -->
+    <view class="sh-pager" wx:if="{{sheets.length > 1}}">
+      <view class="sh-page-btn {{sheetIndex === 0 ? 'disabled' : ''}}" bindtap="onPage" data-step="-1">‹</view>
+      <text class="sh-page-label">{{sheetIndex + 1}} / {{sheets.length}} · {{unitTitle}}</text>
+      <view class="sh-page-btn {{sheetIndex === sheets.length - 1 ? 'disabled' : ''}}" bindtap="onPage" data-step="1">›</view>
+      <text class="sh-page-hint">存图片会导出全部 {{sheets.length}} 张</text>
     </view>
 
     <!-- A4 练习纸 -->

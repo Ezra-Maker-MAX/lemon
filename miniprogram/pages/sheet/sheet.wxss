@@ -28,6 +28,40 @@
   font-size: 26rpx;
 }
 
+/* 批量翻页 */
+.sh-pager {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+  padding: 16rpx 20rpx;
+  background: var(--fill-amber);
+  border-radius: 12rpx;
+}
+.sh-page-btn {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 52rpx;
+  text-align: center;
+  border: 2rpx solid var(--line);
+  border-radius: 50%;
+  font-size: 34rpx;
+  color: var(--ink);
+}
+.sh-page-btn.disabled { opacity: 0.35; }
+.sh-page-label {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.sh-page-hint {
+  margin-left: auto;
+  font-size: 20rpx;
+  color: #9CA3AF;
+  text-align: right;
+}
+
 /* A4 练习纸：白纸 + 细边框，截图打印友好 */
 .paper {
   background: #fff;

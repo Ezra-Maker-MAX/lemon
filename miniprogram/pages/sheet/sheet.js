@@ -1,6 +1,7 @@
 /* 练习单：官方站「一键出卷」的复刻（屏显版）
    选单元/词表 → 生成 A4 版式练习单：拼音在上、田字格在下
-   家长截图即可打印；不涉及导出权限 */
+   家长截图即可打印；不涉及导出权限
+   v0.9.0：支持多选单元批量生成，逐张存相册 */
 const vocab = require("../../data/vocab/index");
 const store = require("../../utils/store");
 
@@ -10,13 +11,16 @@ const MAX_WORDS = 16;
 Page({
   data: {
     phase: "pick", // pick | sheet
-    units: [],
+    units: [], // [{unit, title, selected}]
+    selectedCount: 0,
     unit: 1,
     unitTitle: "",
     listType: "xiezi",
     listName: "",
 
-    rows: [], // [{pinyin, cells:[{ch, empty}]}]
+    sheets: [], // 批量页 [{unit, unitTitle, rows, total}]
+    sheetIndex: 0,
+    rows: [], // 当前预览页 [{pinyin, cells:[{ch, empty}]}]
     total: 0,
   },
 
@@ -28,51 +32,84 @@ Page({
     }
     const profile = store.getProfile();
     this.grade = profile.grade || 3;
-    this.term = profile.term || 1; // 修复：跟随用户当前册，不再固定上册
-    const units = vocab.getUnits(this.grade, this.term);
+    this.term = profile.term || 1;
+    const units = vocab.getUnits(this.grade, this.term).map((u) => ({
+      ...u,
+      selected: u.unit === 1,
+    }));
     this.setData({
       isCustom: this.isCustom,
       customName: (this.customList || {}).name || "",
       units,
-      unitTitle: (units.find((u) => u.unit === 1) || {}).title || "",
+      selectedCount: 1,
+      unitTitle: (units[0] || {}).title || "",
       bookLabel: `${this.grade}年级${this.term === 1 ? "上" : "下"}册`,
     });
   },
 
+  /* 多选单元：至少保留一个（取消最后一个时提示） */
   onPickUnit(e) {
     const unit = Number(e.currentTarget.dataset.unit);
-    const units = this.data.units;
-    this.setData({
-      unit,
-      unitTitle: (units.find((u) => u.unit === unit) || {}).title || "",
-    });
+    const units = this.data.units.map((u) =>
+      u.unit === unit ? { ...u, selected: !u.selected } : { ...u }
+    );
+    const count = units.filter((u) => u.selected).length;
+    if (!count) {
+      wx.showToast({ title: "至少选一个单元", icon: "none" });
+      return;
+    }
+    this.setData({ units, selectedCount: count });
   },
 
   onPickList(e) {
     this.setData({ listType: e.currentTarget.dataset.list });
   },
 
-  onGenerate() {
+  /* 生成当前选中单元的一页数据 */
+  buildSheet(unit) {
     let words;
     if (this.isCustom) {
-      words = ((this.customList || {}).words || []).slice(0, 16);
+      words = ((this.customList || {}).words || []).slice(0, MAX_WORDS);
     } else {
-      const { unit, listType } = this.data;
-      words = vocab.buildWordList(this.grade || 3, this.term || 1, unit, listType, MAX_WORDS, "random");
+      words = vocab.buildWordList(
+        this.grade || 3,
+        this.term || 1,
+        unit,
+        this.data.listType,
+        MAX_WORDS,
+        "random"
+      );
     }
-    if (!words.length) {
+    const title = this.isCustom
+      ? "自定义词单"
+      : (this.data.units.find((u) => u.unit === unit) || {}).title || "";
+    return {
+      unit,
+      unitTitle: title,
+      rows: words.map((w) => ({
+        pinyin: w.pinyin,
+        cells: w.word.split("").map((ch) => ({ ch, empty: true })),
+      })),
+      total: words.length,
+    };
+  },
+
+  onGenerate() {
+    const picked = this.data.units.filter((u) => u.selected).map((u) => u.unit);
+    const unitList = this.isCustom || !picked.length ? [1] : picked;
+    const sheets = unitList.map((u) => this.buildSheet(u)).filter((s) => s.total > 0);
+    if (!sheets.length) {
       wx.showToast({ title: "该词表为空", icon: "none" });
       return;
     }
-    const rows = words.map((w) => ({
-      pinyin: w.pinyin,
-      cells: w.word.split("").map((ch) => ({ ch, empty: true })),
-    }));
     this.setData({
       phase: "sheet",
       listName: this.isCustom ? "自定义词单" : LIST_NAME[this.data.listType] || this.data.listType,
-      rows,
-      total: words.length,
+      sheets,
+      sheetIndex: 0,
+      rows: sheets[0].rows,
+      unitTitle: sheets[0].unitTitle,
+      total: sheets[0].total,
     });
   },
 
@@ -81,10 +118,26 @@ Page({
   },
 
   onShuffle() {
-    this.onGenerate();
+    this.onGenerate(); // 重新随机全部选中单元
   },
 
-  /* ---------- 导出图片：canvas 绘 A4 练习单 → 存相册 ---------- */
+  onPage(e) {
+    const step = Number(e.currentTarget.dataset.step) || 0;
+    const idx = Math.min(
+      Math.max(0, this.data.sheetIndex + step),
+      this.data.sheets.length - 1
+    );
+    const sheet = this.data.sheets[idx];
+    if (!sheet) return;
+    this.setData({
+      sheetIndex: idx,
+      rows: sheet.rows,
+      unitTitle: sheet.unitTitle,
+      total: sheet.total,
+    });
+  },
+
+  /* ---------- 导出图片：canvas 绘 A4 练习单 → 逐张存相册 ---------- */
   onExport() {
     wx.showLoading({ title: "生成中…" });
     wx.createSelectorQuery()
@@ -98,32 +151,52 @@ Page({
           wx.showToast({ title: "画布不可用", icon: "none" });
           return;
         }
-        try {
-          this.drawSheet(node, () => {
-            wx.canvasToTempFilePath({
-              canvas: node,
-              success: (r) => this.saveAlbum(r.tempFilePath),
-              fail: () => {
-                wx.hideLoading();
-                wx.showToast({ title: "导出失败", icon: "none" });
-              },
+        const sheets = this.data.sheets;
+        const chain = sheets.reduce(
+          (p, sheet, i) =>
+            p.then(() => this.exportOne(node, sheet, i)),
+          Promise.resolve()
+        );
+        chain
+          .then(() => {
+            wx.hideLoading();
+            wx.showToast({
+              title: sheets.length > 1 ? `已存 ${sheets.length} 张` : "已存相册",
+              icon: "success",
             });
+          })
+          .catch(() => {
+            wx.hideLoading();
+            wx.showToast({ title: "导出失败", icon: "none" });
           });
-        } catch (e) {
-          wx.hideLoading();
-          wx.showToast({ title: "导出异常", icon: "none" });
-        }
       });
   },
 
-  drawSheet(node, done) {
+  exportOne(node, sheet, index) {
+    return new Promise((resolve, reject) => {
+      try {
+        this.drawSheet(node, sheet, () => {
+          wx.canvasToTempFilePath({
+            canvas: node,
+            success: (r) => this.saveAlbum(r.tempFilePath, resolve, index),
+            fail: reject,
+          });
+        });
+      } catch (e) {
+        reject(e);
+      }
+    });
+  },
+
+  drawSheet(node, sheet, done) {
     const ctx = node.getContext("2d");
     const W = 794, H = 1123;
     node.width = W * 2;
     node.height = H * 2;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); // 批量重绘前重置，避免 scale 累积
     ctx.scale(2, 2);
 
-    const rows = this.data.rows;
+    const rows = sheet.rows;
     const INK = "#2B3A55", GRID = "#D9D2BC", MUTED = "#9CA3AF";
 
     ctx.fillStyle = "#ffffff";
@@ -135,7 +208,11 @@ Page({
     ctx.fillText("语 文 练 习 单", W / 2, 70);
     ctx.font = "18px sans-serif";
     ctx.fillStyle = MUTED;
-    ctx.fillText(`三年级上册 · ${this.data.unitTitle} · ${this.data.listName}`, W / 2, 100);
+    ctx.fillText(
+      `${this.data.bookLabel || "三年级上册"} · ${sheet.unitTitle} · ${this.data.listName}`,
+      W / 2,
+      100
+    );
 
     ctx.textAlign = "left";
     ctx.fillStyle = "#374151";
@@ -182,28 +259,26 @@ Page({
     done();
   },
 
-  saveAlbum(path) {
+  saveAlbum(path, resolve, index) {
     wx.saveImageToPhotosAlbum({
       filePath: path,
-      success: () => {
-        wx.hideLoading();
-        wx.showToast({ title: "已存相册", icon: "success" });
-      },
+      success: () => resolve(),
       fail: (e) => {
-        wx.hideLoading();
         const msg = (e.errMsg || "") + "";
-        if (msg.indexOf("auth") > -1 || msg.indexOf("deny") > -1) {
+        // 批量首张失败才弹设置引导，避免连续弹窗；后续静默继续
+        if (!index && (msg.indexOf("auth") > -1 || msg.indexOf("deny") > -1)) {
           wx.showModal({
             title: "需要相册权限",
             content: "请在设置里允许「保存到相册」后再导出。",
             confirmText: "去设置",
             success: (r) => r.confirm && wx.openSetting(),
           });
-        } else if (msg.indexOf("privacy") > -1) {
+        } else if (!index && msg.indexOf("privacy") > -1) {
           wx.showToast({ title: "需先在隐私指引中声明相册权限", icon: "none", duration: 2500 });
         } else {
-          wx.showToast({ title: "保存取消", icon: "none" });
+          wx.showToast({ title: index ? "部分未保存" : "保存取消", icon: "none" });
         }
+        resolve(); // 不中断批量
       },
     });
   },

@@ -182,3 +182,7 @@ page {
 .go-review::after {
   border: none;
 }
+.top-hint {
+  font-size: 20rpx;
+  margin: -6rpx 0 12rpx;
+}
