@@ -5,12 +5,16 @@ const term1 = require("./grade3/term1.js");
 const term2 = require("./grade3/term2.js");
 const g4t1 = require("./grade4/term1.js");
 const g4t2 = require("./grade4/term2.js");
+const g5t1 = require("./grade5/term1.js");
+const g5t2 = require("./grade5/term2.js");
 
 const DB = {
   "3-1": term1,
   "3-2": term2,
   "4-1": g4t1,
   "4-2": g4t2,
+  "5-1": g5t1,
+  "5-2": g5t2,
 };
 
 /**

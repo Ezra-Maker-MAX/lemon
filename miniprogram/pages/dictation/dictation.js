@@ -67,10 +67,9 @@ Page({
       unitTitle = l.name;
       listName = "自定义词单";
     } else if (mode === "review") {
-      /* 复习卷：错题本未毕业错词，错得多的优先 */
-      const pool = store
-        .getWrongBook()
-        .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0));
+      /* 复习卷 v0.7.0：优先艾宾浩斯到期词，无到期则全部未毕业错词（错得多优先） */
+      let pool = store.getDueWrongBook();
+      if (!pool.length) pool = store.getWrongBook().slice();
       words = pool.slice(0, count).map((w) => ({ word: w.word, pinyin: w.pinyin }));
       listName = "复习卷";
       unitTitle = "错题复习";
@@ -384,9 +383,9 @@ Page({
       const l = store.getCustomList(this.sessionMeta.lid);
       words = l ? l.words.slice(0, 20) : [];
     } else if (this.sessionMeta && this.sessionMeta.mode === "review") {
-      words = store
-        .getWrongBook()
-        .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0))
+      let pool = store.getDueWrongBook();
+      if (!pool.length) pool = store.getWrongBook().slice();
+      words = pool
         .slice(0, this.sessionMeta.count)
         .map((w) => ({ word: w.word, pinyin: w.pinyin }));
     } else {

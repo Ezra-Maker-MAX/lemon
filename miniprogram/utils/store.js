@@ -131,8 +131,17 @@ function getWeeklyAccuracy() {
   return total ? Math.round((correct / total) * 100) : null;
 }
 
-/* ---------- 错题本 ---------- */
-/* word 唯一键：错 → count++/streak 清零；对 → streak++，连对 3 次毕业 */
+/* ---------- 错题本（v0.7.0 艾宾浩斯间隔重复） ----------
+   stage 0-4 → 间隔 [1,2,4,7,15] 天；答对 stage++，越过顶则毕业；答错 stage 归零。
+   兼容旧数据：无 stage/dueAt 者按 stage=0、立即到期处理；correctStreak 保留展示但不再作为毕业依据。 */
+const REVIEW_INTERVALS = [1, 2, 4, 7, 15]; // 天
+const DAY_MS = 86400e3;
+
+function dueAfter(stage) {
+  const days = REVIEW_INTERVALS[Math.min(stage, REVIEW_INTERVALS.length - 1)];
+  return new Date(Date.now() + days * DAY_MS).toISOString();
+}
+
 function updateWrongBook(word, pinyin, isCorrect) {
   const list = get(KEYS.WRONG, []);
   let item = list.find((w) => w.word === word);
@@ -144,17 +153,28 @@ function updateWrongBook(word, pinyin, isCorrect) {
       wrongCount: 0,
       lastWrongAt: "",
       correctStreak: 0,
+      stage: 0,
+      dueAt: "",
       mastered: false,
     };
     list.push(item);
   }
   if (item.mastered) return item;
+  if (typeof item.stage !== "number") item.stage = 0; // 旧数据兼容
   if (isCorrect) {
-    item.correctStreak += 1;
-    if (item.correctStreak >= 3) item.mastered = true;
+    item.correctStreak = (item.correctStreak || 0) + 1;
+    item.stage += 1;
+    if (item.stage >= REVIEW_INTERVALS.length) {
+      item.mastered = true;
+      item.dueAt = "";
+    } else {
+      item.dueAt = dueAfter(item.stage);
+    }
   } else {
-    item.wrongCount += 1;
+    item.wrongCount = (item.wrongCount || 0) + 1;
     item.correctStreak = 0;
+    item.stage = 0;
+    item.dueAt = dueAfter(0);
     item.lastWrongAt = new Date().toISOString();
     if (pinyin) item.pinyin = pinyin;
   }
@@ -165,6 +185,25 @@ function updateWrongBook(word, pinyin, isCorrect) {
 
 const getWrongBook = () =>
   get(KEYS.WRONG, []).filter((w) => !w.mastered);
+
+/** 到期需复习的错词（含旧数据无 dueAt 者）；按"先到期、再错得多"排序 */
+const getDueWrongBook = () =>
+  getWrongBook()
+    .filter((w) => !w.dueAt || new Date(w.dueAt).getTime() <= Date.now())
+    .sort((a, b) => {
+      const ta = a.dueAt ? new Date(a.dueAt).getTime() : 0;
+      const tb = b.dueAt ? new Date(b.dueAt).getTime() : 0;
+      if (ta !== tb) return ta - tb;
+      return (b.wrongCount || 0) - (a.wrongCount || 0);
+    });
+
+/** 下次复习日期文字（MM-DD），用于错题本展示 */
+function dueText(w) {
+  if (!w || !w.dueAt) return "待复习";
+  const d = new Date(w.dueAt);
+  const p = (n) => (n < 10 ? "0" + n : "" + n);
+  return `${d.getMonth() + 1}-${p(d.getDate())}`;
+}
 
 /* ---------- 报默断点 ---------- */
 const getProgress = () => get(KEYS.PROGRESS, null);
@@ -286,6 +325,9 @@ module.exports = {
   getWeeklyAccuracy,
   updateWrongBook,
   getWrongBook,
+  getDueWrongBook,
+  dueText,
+  REVIEW_INTERVALS,
   getProgress,
   saveProgress,
   clearProgress,

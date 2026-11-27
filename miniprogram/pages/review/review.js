@@ -12,10 +12,9 @@ Page({
 
   onLoad(options) {
     store.initDefaults();
-    const pool = store
-      .getWrongBook()
-      .slice()
-      .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0));
+    // v0.7.0：复习卷优先取艾宾浩斯到期词；无到期词则回退全部未毕业错词
+    let pool = store.getDueWrongBook();
+    if (!pool.length) pool = store.getWrongBook().slice();
     const count = Math.min(Number(options.count) || 10, Math.max(1, pool.length));
     this.setData({
       poolSize: pool.length,
@@ -26,10 +25,8 @@ Page({
   },
 
   refreshPreview(count) {
-    const pool = store
-      .getWrongBook()
-      .slice()
-      .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0));
+    let pool = store.getDueWrongBook();
+    if (!pool.length) pool = store.getWrongBook().slice();
     this.setData({
       count,
       words: pool.slice(0, count).map((w) => ({ word: w.word, pinyin: w.pinyin })),

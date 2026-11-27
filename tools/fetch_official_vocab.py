@@ -89,8 +89,8 @@ def main():
         "units": out_units,
     }
 
-    # 4. 原始快照（留档）
-    io.open("tools/official_vocab_snapshot.json", "w", encoding="utf-8").write(
+    # 4. 原始快照（按 BOOK_ID 留档，避免多册互相覆盖）
+    io.open(f"tools/vocab_snapshot_{GRADE}_{TERM}.json", "w", encoding="utf-8").write(
         json.dumps({"units": units, "words": res["data"]["Words"]}, ensure_ascii=False))
 
     # 5. 生成 term{TERM}.js

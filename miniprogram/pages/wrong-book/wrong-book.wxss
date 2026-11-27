@@ -30,6 +30,15 @@
   padding: 2rpx 14rpx;
   font-size: 22rpx;
 }
+.wb-due {
+  color: var(--muted, #8a8a80);
+  font-size: 22rpx;
+  margin-left: auto;
+}
+.wb-due-now {
+  color: var(--red-pen);
+  font-weight: 600;
+}
 
 .wb-gen-row {
   display: flex;

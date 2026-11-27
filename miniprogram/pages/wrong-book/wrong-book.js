@@ -34,7 +34,9 @@ Page({
     const items = pool.map((w) => ({
       ...w,
       dateText: fmtDate(w.lastWrongAt),
-      streakText: w.correctStreak ? `连对 ${w.correctStreak}/3` : "",
+      streakText: w.stage ? `复习 ${w.stage}/5` : "",
+      dueText: store.dueText(w),
+      isDue: !w.dueAt || new Date(w.dueAt).getTime() <= Date.now(),
     }));
     const maxCount = Math.max(1, Math.min(20, items.length));
     this.setData({
