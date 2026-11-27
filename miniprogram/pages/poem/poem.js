@@ -193,8 +193,11 @@ Page({
           filePath: r.tempFilePath,
           success: () => wx.showToast({ title: "已存到相册", icon: "success" }),
           fail: (e) => {
-            if (e.errMsg && e.errMsg.includes("auth")) {
+            const msg = (e && e.errMsg) || "";
+            if (msg.includes("auth") || msg.includes("deny")) {
               wx.showToast({ title: "请在设置中允许保存到相册", icon: "none" });
+            } else if (msg.includes("privacy")) {
+              wx.showToast({ title: "需先在隐私指引中声明相册权限", icon: "none", duration: 2500 });
             }
           },
         });

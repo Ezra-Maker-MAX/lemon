@@ -84,6 +84,13 @@ Page({
         this.setData({ imgPath, phase: "shooting", ocrState: "loading" });
         this.runOcr(imgPath);
       },
+      fail: (e) => {
+        const msg = (e && e.errMsg) || "";
+        if (msg.indexOf("privacy") > -1) {
+          wx.showToast({ title: "需先在隐私指引中允许使用相机/相册", icon: "none", duration: 2500 });
+        }
+        // 用户主动取消不提示
+      },
     });
   },
 
