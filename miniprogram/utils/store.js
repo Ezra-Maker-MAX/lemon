@@ -131,6 +131,50 @@ function getWeeklyAccuracy() {
   return total ? Math.round((correct / total) * 100) : null;
 }
 
+/* ---------- 学习统计（v0.8.0 周报增强） ---------- */
+/** 连续学习天数：从今天（或昨天）往前数有 session 的连续天数 */
+function getStudyStreak() {
+  const sessions = get(KEYS.SESSIONS, []);
+  const active = new Set(
+    sessions.map((s) => {
+      const d = new Date(s.date);
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    })
+  );
+  const key = (offset) => {
+    const d = new Date(Date.now() - offset * 86400e3);
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  };
+  // 今天没学则从昨天起算（当天还没学不断签）
+  let start = active.has(key(0)) ? 0 : 1;
+  if (!active.has(key(start))) return 0;
+  let streak = 0;
+  while (active.has(key(start))) { streak++; start++; }
+  return streak;
+}
+
+/** 近 7 天分科正确率：{ chinese: {total, correct, pct}, english: {...} } */
+function getSubjectStats() {
+  const DAY = 86400e3;
+  const cutoff = Date.now() - 7 * DAY;
+  const out = {
+    chinese: { total: 0, correct: 0, pct: null },
+    english: { total: 0, correct: 0, pct: null },
+  };
+  get(KEYS.SESSIONS, []).forEach((s) => {
+    if (new Date(s.date).getTime() < cutoff) return;
+    const isEn = s.mode === "english" || s.listType === "english";
+    const k = isEn ? "english" : "chinese";
+    out[k].total += s.total || 0;
+    out[k].correct += s.correct || 0;
+  });
+  Object.keys(out).forEach((k) => {
+    const v = out[k];
+    v.pct = v.total ? Math.round((v.correct / v.total) * 100) : null;
+  });
+  return out;
+}
+
 /* ---------- 错题本（v0.7.0 艾宾浩斯间隔重复） ----------
    stage 0-4 → 间隔 [1,2,4,7,15] 天；答对 stage++，越过顶则毕业；答错 stage 归零。
    兼容旧数据：无 stage/dueAt 者按 stage=0、立即到期处理；correctStreak 保留展示但不再作为毕业依据。 */
@@ -296,7 +340,7 @@ function syncWrongToCloud() {
     list.map((w) =>
       turso
         .exec(
-          "INSERT OR REPLACE INTO wrong_book (word, pinyin, wrong_count, last_wrong_at, correct_streak, mastered) VALUES (?,?,?,?,?,?)",
+          "INSERT OR REPLACE INTO wrong_book (word, pinyin, wrong_count, last_wrong_at, correct_streak, mastered, review_stage, due_at) VALUES (?,?,?,?,?,?,?,?)",
           [
             w.word,
             w.pinyin || "",
@@ -304,11 +348,38 @@ function syncWrongToCloud() {
             w.lastWrongAt || "",
             w.correctStreak,
             w.mastered ? 1 : 0,
+            w.stage || 0,
+            w.dueAt || "",
           ]
         )
         .catch(() => {})
     )
   );
+}
+
+/* 启动拉取：本地错词缺 stage/dueAt 时用云端补全（旧设备升级/多设备同步）
+   只补空缺，不插入云端独有词、不覆盖本地已有进度 —— 本地仍是主存储 */
+function pullWrongFromCloud() {
+  const turso = require("./turso");
+  turso
+    .execRaw("SELECT word, review_stage, due_at FROM wrong_book")
+    .then((rows) => {
+      if (!rows || !rows.length) return;
+      const cloud = {};
+      rows.forEach((r) => {
+        cloud[r.word] = { stage: Number(r.review_stage) || 0, dueAt: r.due_at || "" };
+      });
+      const list = get(KEYS.WRONG, []);
+      let changed = false;
+      list.forEach((w) => {
+        const c = cloud[w.word];
+        if (!c) return;
+        if (typeof w.stage !== "number" && c.stage) { w.stage = c.stage; changed = true; }
+        if (!w.dueAt && c.dueAt) { w.dueAt = c.dueAt; changed = true; }
+      });
+      if (changed) set(KEYS.WRONG, list);
+    })
+    .catch(() => {});
 }
 
 module.exports = {
@@ -320,9 +391,12 @@ module.exports = {
   getSettings,
   saveSettings,
   pullSettingsFromCloud,
+  pullWrongFromCloud,
   addSession,
   getSessions,
   getWeeklyAccuracy,
+  getStudyStreak,
+  getSubjectStats,
   updateWrongBook,
   getWrongBook,
   getDueWrongBook,

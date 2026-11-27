@@ -6,6 +6,11 @@
       <text class="wb-week-num {{weekly.pct !== null && weekly.pct >= 80 ? 'wb-good' : ''}}">{{weekly.pct === null ? '—' : weekly.pct + '%'}}</text>
       <text class="muted wb-week-sub">近 7 天正确率 · 错 {{weekly.weekWrong}} 词 / 共 {{weekly.weekTotal}} 词</text>
     </view>
+    <view class="wb-sub-stats">
+      <text class="wb-sub-item {{weekly.streak ? 'wb-good' : ''}}">连续 {{weekly.streak}} 天</text>
+      <text class="wb-sub-item">语文 {{weekly.chinesePct === null ? '—' : weekly.chinesePct + '%'}}</text>
+      <text class="wb-sub-item">英语 {{weekly.englishPct === null ? '—' : weekly.englishPct + '%'}}</text>
+    </view>
     <view class="wb-bars">
       <view class="wb-bar-col" wx:for="{{weekly.bars}}" wx:key="label">
         <view class="wb-bar-wrap">

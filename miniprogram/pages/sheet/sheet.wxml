@@ -42,7 +42,7 @@
     <!-- A4 练习纸 -->
     <view class="paper">
       <view class="paper-title">语文练习单</view>
-      <view class="paper-sub">三年级上册 · {{unitTitle}} · {{listName}}</view>
+      <view class="paper-sub">{{bookLabel || '三年级上册'}} · {{unitTitle}} · {{listName}}</view>
       <view class="paper-meta">
         <text>姓名：__________</text>
         <text>日期：______月______日</text>

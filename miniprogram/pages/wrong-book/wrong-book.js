@@ -78,12 +78,16 @@ Page({
     }));
     const weekWrong = days.reduce((a, d) => a + d.wrong, 0);
     const weekTotal = days.reduce((a, d) => a + d.total, 0);
+    const subject = store.getSubjectStats();
     return {
       bars,
       weekWrong,
       weekTotal,
       pct: weekTotal ? Math.round(((weekTotal - weekWrong) / weekTotal) * 100) : null,
       topWrong: pool.slice(0, 5).map((w) => w.word),
+      streak: store.getStudyStreak(),
+      chinesePct: subject.chinese.pct,
+      englishPct: subject.english.pct,
     };
   },
 

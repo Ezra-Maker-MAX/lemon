@@ -26,14 +26,16 @@ Page({
       store.fillPinyinForCustom();
       this.customList = store.getCustomList(options.lid);
     }
-    const grade = store.getProfile().grade || 3;
-    this.grade = grade;
-    const units = vocab.getUnits(grade, 1);
+    const profile = store.getProfile();
+    this.grade = profile.grade || 3;
+    this.term = profile.term || 1; // 修复：跟随用户当前册，不再固定上册
+    const units = vocab.getUnits(this.grade, this.term);
     this.setData({
       isCustom: this.isCustom,
       customName: (this.customList || {}).name || "",
       units,
       unitTitle: (units.find((u) => u.unit === 1) || {}).title || "",
+      bookLabel: `${this.grade}年级${this.term === 1 ? "上" : "下"}册`,
     });
   },
 
@@ -56,7 +58,7 @@ Page({
       words = ((this.customList || {}).words || []).slice(0, 16);
     } else {
       const { unit, listType } = this.data;
-      words = vocab.buildWordList(this.grade || 3, 1, unit, listType, MAX_WORDS, "random");
+      words = vocab.buildWordList(this.grade || 3, this.term || 1, unit, listType, MAX_WORDS, "random");
     }
     if (!words.length) {
       wx.showToast({ title: "该词表为空", icon: "none" });

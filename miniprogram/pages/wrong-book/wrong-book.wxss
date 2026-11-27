@@ -39,6 +39,19 @@
   color: var(--red-pen);
   font-weight: 600;
 }
+.wb-sub-stats {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 16rpx;
+  flex-wrap: wrap;
+}
+.wb-sub-item {
+  background: var(--fill-ink, #f2f4f8);
+  color: var(--ink-blue, #2b3a55);
+  border-radius: 999rpx;
+  padding: 6rpx 20rpx;
+  font-size: 24rpx;
+}
 
 .wb-gen-row {
   display: flex;

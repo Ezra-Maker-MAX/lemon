@@ -7,6 +7,8 @@ App({
     store.initDefaults();
     // 设置多设备同步：云端较新则采纳（fire-and-forget）
     store.pullSettingsFromCloud();
+    // v0.8.0：错词复习进度（stage/dueAt）云端补全，仅补本地空缺
+    store.pullWrongFromCloud();
     // 云开发：环境未开通时 init 不报错，callFunction 才会失败（页面已做降级）
     if (wx.cloud) {
       wx.cloud.init({
