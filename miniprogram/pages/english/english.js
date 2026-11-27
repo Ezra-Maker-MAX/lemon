@@ -3,6 +3,7 @@
    英语 TTS 固定用美音音色（403006 云小朵系/YunMia），与语文音色互不影响 */
 const enVocab = require("../../data/vocab/english/index");
 const tts = require("../../utils/tts");
+const store = require("../../utils/store");
 
 const EN_VOICE = 101016; // 智甜·女童声（基础音色；大模型音色资源包已耗尽，见 2026-10-01 日志）
 
