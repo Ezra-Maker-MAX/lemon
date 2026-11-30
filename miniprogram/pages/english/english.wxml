@@ -52,5 +52,6 @@
     </view>
     <view class="en-stats-link" bindtap="goStats">📊 错词统计</view>
     <view class="en-chat-link" bindtap="goChat">💬 口语陪练 · 8 个生活场景开口说</view>
+    <view class="en-chat-link" bindtap="goListen">🎬 视频精听 · 本地视频 + 字幕 + 点词入错词本</view>
   </view>
 </view>

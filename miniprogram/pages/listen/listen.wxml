@@ -1,0 +1,120 @@
+<view class="page-body listen-page">
+  <!-- 视频区：原生组件，字幕必须用 cover-view 盖 -->
+  <view class="video-wrap">
+    <video
+      wx:if="{{hasVideo}}"
+      id="listenVideo"
+      class="listen-video"
+      src="{{videoSrc}}"
+      show-fullscreen-btn
+      enable-play-gesture
+      bindtimeupdate="onTimeUpdate"
+      bindplay="onPlay"
+      bindpause="onPause"
+      bindended="onEnded"
+      bindloadedmetadata="onLoadedMeta"
+    >
+      <cover-view class="cv-sub">{{currentText}}</cover-view>
+    </video>
+    <view wx:else class="video-empty" bindtap="chooseVideo">
+      <view class="ve-icon">▶</view>
+      <view class="ve-title">选一个本地视频开始精听</view>
+      <view class="ve-hint">视频只在本机播放，不上传</view>
+    </view>
+  </view>
+
+  <!-- 播放控制 -->
+  <view class="card ctrl-card">
+    <view class="ctrl-row">
+      <view class="ctrl-btn ctrl-play" bindtap="togglePlay">{{playing ? '暂停' : '播放'}}</view>
+      <view class="ctrl-time">{{currentTimeFmt || '--:--'}} / {{durationFmt || '--:--'}}</view>
+      <view wx:if="{{hasVideo}}" class="ctrl-btn ctrl-video" bindtap="chooseVideo">换视频</view>
+    </view>
+
+    <view class="ctrl-label">倍速</view>
+    <view class="chip-row">
+      <view
+        wx:for="{{rates}}" wx:key="*this"
+        class="chip {{rateIdx === index ? 'chip-on' : ''}}"
+        bindtap="setRate" data-i="{{index}}"
+      >{{item}}x</view>
+    </view>
+
+    <view class="ctrl-label">复读</view>
+    <view class="chip-row">
+      <view class="ctrl-btn" bindtap="setA">设 A 点</view>
+      <view class="ctrl-btn" bindtap="setB">设 B 点</view>
+      <view class="ctrl-btn {{abOn ? 'is-on' : ''}}" bindtap="toggleAB">{{abOn ? 'A-B 循环·开' : 'A-B 循环'}}</view>
+      <view class="ctrl-btn {{loopOne ? 'is-on' : ''}}" bindtap="toggleLoop">{{loopOne ? '单句循环·开' : '单句循环'}}</view>
+      <view wx:if="{{abA !== null || abB !== null}}" class="ctrl-btn" bindtap="clearAB">清除</view>
+    </view>
+    <view wx:if="{{abA !== null || abB !== null}}" class="muted ctrl-hint">A {{abAFmt}} · B {{abBFmt}}</view>
+  </view>
+
+  <!-- 字幕 -->
+  <view class="card sub-card">
+    <view class="sub-head">
+      <view class="tag tag-blue">字幕轨 {{lines.length ? '· ' + lines.length + ' 句' : ''}}</view>
+      <view class="sub-head-actions">
+        <view class="ctrl-btn ctrl-mini" bindtap="toggleImport">{{showImport ? '收起' : '导入字幕'}}</view>
+        <view wx:if="{{lines.length}}" class="ctrl-btn ctrl-mini" bindtap="clearSubtitle">清空</view>
+      </view>
+    </view>
+
+    <view wx:if="{{showImport}}" class="import-box">
+      <view class="import-tip">导入 SRT / VTT 字幕文件，或把字幕内容粘进来（需带时间轴，如 00:00:01,000 --&gt; 00:00:03,000）。从微信聊天里选文件即可。</view>
+      <view class="import-btns">
+        <view class="ctrl-btn" bindtap="importFile">📁 从聊天选文件</view>
+        <view class="ctrl-btn" bindtap="applyFromPaste">载入粘贴内容</view>
+      </view>
+      <textarea
+        class="import-area"
+        value="{{pasteText}}"
+        bindinput="onPaste"
+        placeholder="在此粘贴 SRT / VTT 字幕全文…"
+        maxlength="-1"
+      ></textarea>
+    </view>
+
+    <scroll-view wx:if="{{lines.length}}" class="transcript" scroll-y scroll-into-view="{{scrollTo}}">
+      <view
+        wx:for="{{lines}}" wx:key="start"
+        id="line-{{index}}"
+        class="trans-line {{activeIdx === index ? 'is-active' : ''}}"
+        bindtap="seekLine" data-i="{{index}}"
+      >
+        <view class="trans-time">{{item.timeFmt}}</view>
+        <view class="trans-text">
+          <block wx:for="{{item.tokens}}" wx:for-item="tok" wx:key="index">
+            <text wx:if="{{tok.w}}" class="trans-word" catchtap="onWordTap" data-w="{{tok.w}}">{{tok.t}}</text>
+            <text wx:else>{{tok.t}}</text>
+          </block>
+        </view>
+      </view>
+    </scroll-view>
+    <view wx:else class="sub-empty muted">
+      还没有字幕。点「导入字幕」加入 SRT / VTT 文件，点句子会跳转播放，点单词可看释义并加入英语错词本。
+    </view>
+  </view>
+
+  <!-- 释义卡 -->
+  <view wx:if="{{wordCard}}" class="mask" bindtap="closeWord">
+    <view class="word-card" catchtap="noop">
+      <view class="wc-head">
+        <view class="wc-word">{{wordCard.word}}</view>
+        <view class="wc-close" bindtap="closeWord">✕</view>
+      </view>
+      <view wx:if="{{wordCard.phonetic}}" class="wc-phonetic">{{wordCard.phonetic}}</view>
+      <view wx:if="{{wordCard.busy}}" class="muted wc-busy">正在查释义…</view>
+      <block wx:else>
+        <view wx:for="{{wordCard.meanings}}" wx:key="*this" class="wc-meaning">{{index + 1}}. {{item}}</view>
+        <view wx:if="{{wordCard.example}}" class="wc-example">例：{{wordCard.example}}</view>
+      </block>
+      <view class="wc-actions">
+        <view class="ctrl-btn {{wordCard.added ? 'is-on' : ''}}" bindtap="addWord">
+          {{wordCard.added ? '已在错词本' : '加入英语错词本'}}
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
