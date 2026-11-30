@@ -29,6 +29,11 @@
   border-radius: 14rpx;
   word-break: break-all;
 }
+.cv-zh {
+  color: var(--lemon);
+  font-size: 24rpx;
+  margin-top: 8rpx;
+}
 .video-empty {
   height: 420rpx;
   display: flex;
@@ -168,6 +173,33 @@
   border-bottom: 2rpx dotted var(--ink-blue);
 }
 .sub-empty { font-size: 26rpx; line-height: 1.6; }
+
+/* 截图 OCR */
+.ocr-box { margin-top: 4rpx; }
+.ocr-msg { font-size: 24rpx; margin: 8rpx 0; line-height: 1.5; }
+.ocr-bind { font-size: 22rpx; margin-top: 10rpx; }
+
+/* 翻译 */
+.translate-bar {
+  margin: 16rpx 0 4rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--line);
+}
+.ctrl-btn.is-busy {
+  background: var(--fill-amber);
+  color: var(--ink-amber);
+  border-color: var(--fill-amber);
+}
+.translate-msg { font-size: 22rpx; margin-top: 10rpx; line-height: 1.5; }
+
+/* 双语字幕 */
+.trans-zh {
+  font-size: 24rpx;
+  color: var(--ink-amber);
+  margin-top: 6rpx;
+  line-height: 1.5;
+}
+.is-active .trans-zh { color: var(--ink-blue); }
 
 /* 释义卡 */
 .mask {

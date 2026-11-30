@@ -14,7 +14,10 @@
       bindended="onEnded"
       bindloadedmetadata="onLoadedMeta"
     >
-      <cover-view class="cv-sub">{{currentText}}</cover-view>
+      <cover-view class="cv-sub">
+        <cover-view>{{currentText}}</cover-view>
+        <cover-view wx:if="{{currentZh}}" class="cv-zh">{{currentZh}}</cover-view>
+      </cover-view>
     </video>
     <view wx:else class="video-empty" bindtap="chooseVideo">
       <view class="ve-icon">▶</view>
@@ -56,6 +59,7 @@
     <view class="sub-head">
       <view class="tag tag-blue">字幕轨 {{lines.length ? '· ' + lines.length + ' 句' : ''}}</view>
       <view class="sub-head-actions">
+        <view class="ctrl-btn ctrl-mini" bindtap="toggleOcr">{{showOcr ? '收起' : '截图识字'}}</view>
         <view class="ctrl-btn ctrl-mini" bindtap="toggleImport">{{showImport ? '收起' : '导入字幕'}}</view>
         <view wx:if="{{lines.length}}" class="ctrl-btn ctrl-mini" bindtap="clearSubtitle">清空</view>
       </view>
@@ -76,6 +80,33 @@
       ></textarea>
     </view>
 
+    <!-- 截图 OCR（印刷体） -->
+    <view wx:if="{{showOcr}}" class="import-box ocr-box">
+      <view class="import-tip">把视频画面的截图存到相册，选进来识别硬字幕（印刷体）。识别后可校对，再生成字幕轨。截图没有时间轴，默认从当前播放位置起每行 3 秒。</view>
+      <view class="import-btns">
+        <view class="ctrl-btn" bindtap="screenshotOcr">{{ocrBusy ? '识别中…' : '🖼 选截图识别'}}</view>
+        <view class="ctrl-btn ctrl-play" bindtap="applyOcrSubtitle">生成字幕轨</view>
+      </view>
+      <view wx:if="{{ocrMsg}}" class="muted ocr-msg">{{ocrMsg}}</view>
+      <textarea
+        class="import-area"
+        value="{{ocrText}}"
+        bindinput="onOcrText"
+        placeholder="识别出的字幕文字（每行一句，可直接修改）…"
+        maxlength="-1"
+      ></textarea>
+      <view wx:if="{{ocrBindAt}}" class="muted ocr-bind">{{ocrBindAt}}</view>
+    </view>
+
+    <!-- 翻译 -->
+    <view class="translate-bar">
+      <view
+        class="ctrl-btn {{translating ? 'is-busy' : ''}}"
+        bindtap="translateSubtitle"
+      >{{translating ? '翻译中…' : '🌐 翻译字幕成中文'}}</view>
+      <view wx:if="{{translateMsg}}" class="muted translate-msg">{{translateMsg}}</view>
+    </view>
+
     <scroll-view wx:if="{{lines.length}}" class="transcript" scroll-y scroll-into-view="{{scrollTo}}">
       <view
         wx:for="{{lines}}" wx:key="start"
@@ -89,6 +120,7 @@
             <text wx:if="{{tok.w}}" class="trans-word" catchtap="onWordTap" data-w="{{tok.w}}">{{tok.t}}</text>
             <text wx:else>{{tok.t}}</text>
           </block>
+          <view wx:if="{{item.zh}}" class="trans-zh">{{item.zh}}</view>
         </view>
       </view>
     </scroll-view>

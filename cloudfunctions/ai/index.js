@@ -3,6 +3,8 @@
    action = "ocr" → 通用手写体识别 GeneralHandwritingOCR，返回识别行数组
    action = "explain" → 词解读：经 Agnes AI（OpenAI 兼容 /chat/completions）
    action = "chat" → 口语陪练：多轮对话，返回 reply/better/score/tip
+   action = "translate" → 字幕批量翻译（一次 ≤12 句），返回 translations[]
+   action = "ocr" mode=print → 通用印刷体识别（视频硬字幕截图）
    LLM 配置：优先环境变量 AGNES_API_KEY，否则读同目录 llm.json（gitignore）
    腾讯云密钥：优先环境变量 TENCENT_SECRET_ID/KEY，否则读同目录 secret.json（gitignore） */
 const cloud = require("wx-server-sdk");
@@ -243,11 +245,13 @@ exports.main = async (event) => {
 
     if (event.action === "ocr") {
       const client = new OcrClient({ credential, region: "ap-guangzhou" });
-      const res = await client.GeneralHandwritingOCR({
-        ImageBase64: event.imageBase64,
-      });
+      // mode=print → 通用印刷体（视频硬字幕/截图）；默认手写体（报默判分）
+      const isPrint = event.mode === "print";
+      const res = isPrint
+        ? await client.GeneralBasicOCR({ ImageBase64: event.imageBase64 })
+        : await client.GeneralHandwritingOCR({ ImageBase64: event.imageBase64 });
       const lines = (res.TextDetections || []).map((d) => d.DetectedText);
-      return { code: "OK", lines };
+      return { code: "OK", lines, mode: isPrint ? "print" : "handwriting" };
     }
 
     /* 口语陪练：多轮场景对话，返回 reply/better/score/tip 结构化 JSON */
@@ -277,6 +281,43 @@ exports.main = async (event) => {
             better: String(data.better || "").slice(0, 300),
             score: Math.max(0, Math.min(100, Number(data.score) || 0)),
             tip: String(data.tip || "").slice(0, 200),
+          },
+        };
+      } catch (e) {
+        return { code: "LLM_ERROR", message: String(e.message || e).slice(0, 120) };
+      }
+    }
+
+    /* 字幕批量翻译（v0.13）：一次翻一批（≤12 句），前端分批调用避开云函数 60s 超时。
+       失败（含 Agnes 429）由前端降级保留原文，不抛到页面。 */
+    if (event.action === "translate") {
+      const cfg = loadLLMConfig();
+      if (!cfg) return { code: "NO_KEY", message: "翻译需要配置 Agnes 密钥" };
+      const lines = Array.isArray(event.lines) ? event.lines.slice(0, 12) : [];
+      if (!lines.length) return { code: "BAD_PARAM", message: "缺少 lines" };
+      const numbered = lines
+        .map((l, i) => `${i + 1}. ${String(l || "").slice(0, 200)}`)
+        .join("\n");
+      const prompt =
+        `你是小学英语老师。把下面每句英文逐句翻译成中文，适合三年级孩子读懂，` +
+        `保持编号一一对应。严格只返回 JSON 数组，不要多余文字，例如 ["译文1","译文2"]：\n${numbered}`;
+      try {
+        const raw = await callLLM(cfg, prompt, 900);
+        let txt = String(raw).replace(/^```(?:json)?\s*|```$/g, "").trim();
+        const a = txt.indexOf("["), b = txt.lastIndexOf("]");
+        if (a >= 0 && b > a) txt = txt.slice(a, b + 1);
+        let arr;
+        try {
+          arr = JSON.parse(txt);
+        } catch (e) {
+          // 兜底：按行拆，剥掉序号
+          arr = txt.split("\n").map((s) => s.replace(/^\s*\d+[.、)]\s*/, "").trim()).filter(Boolean);
+        }
+        if (!Array.isArray(arr)) arr = [];
+        return {
+          code: "OK",
+          data: {
+            translations: lines.map((_, i) => String(arr[i] || "").slice(0, 200)),
           },
         };
       } catch (e) {

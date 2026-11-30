@@ -1,15 +1,18 @@
-/* 视频精听页（v0.12.0）
+/* 视频精听页（v0.13.0）
    移植小鹦看看「视频播放与精听」能力，按小程序能力降级落地：
    - <video> 原生播放 + cover-view 字幕叠层（原生组件层级，普通 view 盖不住）
    - 倍速 / A-B 复读 / 单句循环（timeupdate + seek 实现）
    - 字幕轨：导入 SRT/VTT 或粘贴文本，解析时间轴；点句跳转、点词释义入错词本
+   - v0.13：截图 OCR（印刷体）生成字幕 + 字幕批量翻译双语对照
    视频音轨自动转字幕在小程序不可行（无音轨提取 API），本版不做。 */
 const store = require("../../utils/store");
 
 const K_SRT = "listen_srt";
 const K_RATE = "listen_rate";
 const K_LOOP = "listen_loop";
+const K_ZH = "listen_zh";      // 字幕译文数组（按行 index 对齐）
 const RATES = [0.75, 1, 1.25, 1.5, 2];
+const TRANSLATE_BATCH = 10;    // 每批翻译句数，避开云函数 60s 超时
 
 /* ---- 时间轴解析 ---- */
 function parseTime(str) {
@@ -71,6 +74,7 @@ Page({
     duration: 0,
     durationFmt: "--:--",
     currentText: "—",
+    currentZh: "",      // 当前句译文
     scrollTo: "",
     rateIdx: 1,
     rates: RATES,
@@ -81,11 +85,18 @@ Page({
     abBFmt: "--:--",
     abOn: false,
     loopOne: false,
-    lines: [],          // [{start,end,text,tokens,active}]
+    lines: [],          // [{start,end,text,tokens,zh,timeFmt}]
     activeIdx: -1,
     wordCard: null,     // {word, phonetic, meanings, example, busy, added}
     pasteText: "",
     showImport: false,
+    translating: false,
+    translateMsg: "",
+    ocrBusy: false,
+    ocrMsg: "",
+    ocrText: "",        // OCR 识别出的可校对文本（每行一句）
+    showOcr: false,
+    ocrBindAt: "",      // OCR 字幕时间绑定方式
   },
 
   onLoad() {
@@ -143,13 +154,13 @@ Page({
       i = lines.findIndex((l) => t >= l.start && t < l.end);
     }
     if (i < 0) {
-      if (this._idx !== -1) this.setData({ activeIdx: -1, currentText: "—" });
+      if (this._idx !== -1) this.setData({ activeIdx: -1, currentText: "—", currentZh: "" });
       this._idx = -1;
       return;
     }
     if (i !== this._idx) {
       this._idx = i;
-      const patch = { activeIdx: i, currentText: lines[i].text };
+      const patch = { activeIdx: i, currentText: lines[i].text, currentZh: lines[i].zh || "" };
       // 单句循环：到句尾回跳
       if (d.loopOne && t >= lines[i].end - 0.15) {
         this.videoCtx.seek(lines[i].start);
@@ -249,19 +260,168 @@ Page({
       return;
     }
     wx.setStorageSync(K_SRT, String(raw).slice(0, 500000));
+    const zh = wx.getStorageSync(K_ZH) || [];
     this._idx = -1;
     this.setData({
-      lines: lines.map((l) => ({ ...l, tokens: tokenize(l.text), timeFmt: fmt(l.start) })),
+      lines: lines.map((l, i) => ({
+        ...l,
+        tokens: tokenize(l.text),
+        timeFmt: fmt(l.start),
+        zh: zh[i] || "",
+      })),
       activeIdx: -1,
       currentText: lines[0].text,
+      currentZh: zh[0] || "",
+      translateMsg: zh.length ? `已恢复 ${zh.filter(Boolean).length} 句译文` : "",
     });
     if (!silent) wx.showToast({ title: `已载入 ${lines.length} 句字幕`, icon: "none" });
   },
 
+  /* ---------- 截图 OCR（v0.13）---------- */
+  toggleOcr() { this.setData({ showOcr: !this.data.showOcr }); },
+  onOcrText(e) { this.setData({ ocrText: e.detail.value }); },
+
+  /* 相册选视频截图 → 云函数印刷体 OCR → 识别文本进校对框 */
+  screenshotOcr() {
+    if (this.data.ocrBusy) return;
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ["image"],
+      sourceType: ["album"],
+      sizeType: ["compressed"],
+      success: (res) => {
+        const f = res.tempFiles && res.tempFiles[0];
+        if (!f) return;
+        this.setData({ ocrBusy: true, ocrText: "", ocrMsg: "正在识别字幕…" });
+        wx.getFileSystemManager().readFile({
+          filePath: f.tempFilePath,
+          encoding: "base64",
+          success: (rd) => {
+            wx.cloud
+              .callFunction({ name: "ai", data: { action: "ocr", mode: "print", imageBase64: rd.data } })
+              .then((r) => {
+                const out = r && r.result;
+                if (!out || out.code !== "OK") {
+                  throw new Error((out && out.message) || "识别失败");
+                }
+                const lines = (out.lines || []).filter((s) => String(s).trim());
+                if (!lines.length) throw new Error("没识别到文字，换张更清晰的截图");
+                this.setData({
+                  ocrBusy: false,
+                  ocrText: lines.join("\n"),
+                  ocrMsg: `识别到 ${lines.length} 行，校对后点「生成字幕轨」`,
+                });
+              })
+              .catch((err) => {
+                const msg = String((err && err.errMsg) || (err && err.message) || "识别失败");
+                this.setData({ ocrBusy: false, ocrMsg: "识别失败：" + msg.slice(0, 20) });
+              });
+          },
+          fail: () => this.setData({ ocrBusy: false, ocrMsg: "读取图片失败" }),
+        });
+      },
+      fail: (e) => {
+        if (e.errMsg && e.errMsg.indexOf("cancel") < 0) {
+          wx.showToast({ title: "选图失败（需允许相册）", icon: "none" });
+        }
+      },
+    });
+  },
+
+  /* 校对后的文本 → 字幕轨。时间绑定：从当前播放时间起，每行 3 秒（可随后用 SRT 重导覆盖） */
+  applyOcrSubtitle() {
+    const raw = String(this.data.ocrText || "").replace(/\r/g, "");
+    const rows = raw.split("\n").map((s) => s.trim()).filter(Boolean);
+    if (!rows.length) {
+      wx.showToast({ title: "先识别或输入字幕文字", icon: "none" });
+      return;
+    }
+    const base = this.data.currentTime || 0;
+    const span = 3;
+    const srt = rows
+      .map((text, i) => {
+        const stamp = (sec) => {
+          const s = Math.max(0, sec);
+          const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+          const p = (n) => (n < 10 ? "0" : "") + n;
+          return `${p(h)}:${p(m)}:${p(ss)},000`;
+        };
+        return `${i + 1}\n${stamp(base + i * span)} --> ${stamp(base + (i + 1) * span)}\n${text}`;
+      })
+      .join("\n\n");
+    this.setData({ pasteText: srt, ocrMsg: "" });
+    this.applySubtitle(srt);
+    this.setData({ ocrBindAt: `从 ${fmt(base)} 起每行 ${span} 秒` });
+  },
+
+  /* ---------- 字幕翻译（v0.13）---------- */
+  translateSubtitle() {
+    const lines = this.data.lines;
+    if (!lines.length) {
+      wx.showToast({ title: "先导入字幕再翻译", icon: "none" });
+      return;
+    }
+    if (this.data.translating) return;
+    this.setData({ translating: true, translateMsg: "翻译中 0/" + lines.length + "…" });
+    const zh = lines.map((l) => l.zh || "");
+    const pending = [];
+    for (let i = 0; i < lines.length; i++) if (!zh[i]) pending.push(i);
+    if (!pending.length) {
+      this.setData({ translating: false, translateMsg: "已有译文，无需重复翻译" });
+      return;
+    }
+    this._failedBatches = 0;
+    this._translateBatches(zh, pending, 0);
+  },
+
+  _translateBatches(zh, pending, cursor) {
+    const lines = this.data.lines;
+    if (cursor >= pending.length) {
+      wx.setStorageSync(K_ZH, zh);
+      const done = zh.filter(Boolean).length;
+      const failPart = this._failedBatches ? `（${this._failedBatches} 批失败已跳过）` : "";
+      this.setData({
+        translating: false,
+        translateMsg: `翻译完成 ${done}/${lines.length} 句${failPart}`,
+        lines: lines.map((l, i) => ({ ...l, zh: zh[i] || "" })),
+        currentZh: zh[this.data.activeIdx] || "",
+      });
+      return;
+    }
+    const batch = pending.slice(cursor, cursor + TRANSLATE_BATCH);
+    const texts = batch.map((i) => lines[i].text);
+    wx.cloud
+      .callFunction({ name: "ai", data: { action: "translate", lines: texts } })
+      .then((res) => {
+        const r = res && res.result;
+        if (!r || r.code !== "OK") throw new Error((r && r.message) || "翻译失败");
+        const arr = (r.data && r.data.translations) || [];
+        batch.forEach((idx, j) => { zh[idx] = String(arr[j] || ""); });
+      })
+      .catch((err) => {
+        const msg = String((err && err.errMsg) || (err && err.message) || "");
+        // 429/限流：本批保留原文，继续后续批次，完成时汇总提示
+        this._failedBatches = (this._failedBatches || 0) + 1;
+      })
+      .then(() => {
+        // 每批落一次，防中途退出丢已翻译结果
+        wx.setStorageSync(K_ZH, zh);
+        this.setData({
+          lines: this.data.lines.map((l, i) => ({ ...l, zh: zh[i] || "" })),
+          translateMsg: `翻译中 ${Math.min(cursor + TRANSLATE_BATCH, pending.length)}/${pending.length}…`,
+        });
+        this._translateBatches(zh, pending, cursor + TRANSLATE_BATCH);
+      });
+  },
+
   clearSubtitle() {
     wx.removeStorageSync(K_SRT);
+    wx.removeStorageSync(K_ZH);
     this._idx = -1;
-    this.setData({ lines: [], activeIdx: -1, currentText: "—", pasteText: "" });
+    this.setData({
+      lines: [], activeIdx: -1, currentText: "—", currentZh: "",
+      pasteText: "", translateMsg: "",
+    });
   },
 
   seekLine(e) {
