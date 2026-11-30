@@ -1,0 +1,63 @@
+<view class="page-body chat-page">
+  <!-- 场景切换 -->
+  <view class="card chat-scenes">
+    <view class="tag tag-mint">选场景</view>
+    <view class="chip-row">
+      <view
+        wx:for="{{scenes}}" wx:key="id"
+        class="chip {{sceneId === item.id ? 'chip-on' : ''}}"
+        bindtap="switchScene" data-id="{{item.id}}"
+      >{{item.emoji}} {{item.name}}</view>
+    </view>
+    <view class="muted chat-scene-desc">{{sceneDesc}}</view>
+  </view>
+
+  <!-- 对话区 -->
+  <scroll-view class="chat-thread" scroll-y scroll-into-view="{{scrollToBottom}}" enhanced>
+    <view class="chat-tip">{{hint}}</view>
+
+    <view
+      wx:for="{{messages}}" wx:key="key"
+      id="msg-{{index}}"
+      class="chat-msg {{item.role === 'user' ? 'is-user' : 'is-ai'}}"
+    >
+      <view
+        class="chat-bubble {{item.role === 'assistant' && ttsOn ? 'is-tappable' : ''}}"
+        bindtap="speak" data-i="{{index}}"
+      >
+        <text class="chat-text">{{item.content}}</text>
+        <text wx:if="{{item.streaming}}" class="chat-caret">▍</text>
+      </view>
+
+      <!-- AI 反馈：更地道 / 自然度 / 提示 -->
+      <view wx:if="{{item.role === 'assistant' && !item.streaming && (item.better || item.scoreText || item.tip)}}" class="chat-feedback">
+        <view wx:if="{{item.better}}" class="fb-line fb-good">
+          <text class="fb-label">更地道：</text>{{item.better}}
+        </view>
+        <view wx:if="{{item.scoreText}}" class="fb-line fb-score">
+          <text class="fb-label">自然度：</text>{{item.scoreText}}
+        </view>
+        <view wx:if="{{item.tip}}" class="fb-line fb-tip">
+          <text class="fb-label">提示：</text>{{item.tip}}
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 输入区 -->
+  <view class="chat-bar">
+    <view class="chat-tools">
+      <view class="chat-tool" bindtap="toggleTts">{{ttsOn ? '🔊 朗读开' : '🔇 朗读关'}}</view>
+      <view class="chat-tool" bindtap="newChat">🧹 新对话</view>
+      <view wx:if="{{!messages.length}}" class="chat-tool chat-tool-primary" bindtap="startByCoach">▶ 陪练先开口</view>
+    </view>
+    <view class="chat-input-row">
+      <input
+        class="chat-input" value="{{input}}" bindinput="onInput"
+        bindconfirm="onSendTap" confirm-type="send"
+        placeholder="用英语说一句…" maxlength="300" disabled="{{busy}}"
+      />
+      <view class="chat-send {{busy || !input ? 'is-disabled' : ''}}" bindtap="onSendTap">发送</view>
+    </view>
+  </view>
+</view>

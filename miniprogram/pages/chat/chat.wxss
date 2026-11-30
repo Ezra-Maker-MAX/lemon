@@ -1,0 +1,152 @@
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 24rpx;
+  box-sizing: border-box;
+  background: var(--paper);
+}
+
+.chat-scenes {
+  flex: none;
+  padding-bottom: 20rpx;
+}
+.chat-scene-desc {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+}
+.chat-scenes .chip {
+  font-size: 24rpx;
+}
+
+/* 对话区 */
+.chat-thread {
+  flex: 1;
+  min-height: 0;
+  margin: 16rpx 0;
+  padding: 8rpx 4rpx;
+}
+.chat-tip {
+  text-align: center;
+  color: var(--muted);
+  font-size: 22rpx;
+  line-height: 1.6;
+  padding: 12rpx 20rpx;
+}
+.chat-msg {
+  margin: 18rpx 0;
+  display: flex;
+  flex-direction: column;
+}
+.chat-msg.is-user {
+  align-items: flex-end;
+}
+.chat-msg.is-ai {
+  align-items: flex-start;
+}
+.chat-bubble {
+  max-width: 82%;
+  padding: 18rpx 24rpx;
+  border-radius: 24rpx;
+  font-size: 30rpx;
+  line-height: 1.55;
+  word-break: break-all;
+}
+.is-user .chat-bubble {
+  background: var(--lemon);
+  color: var(--ink);
+  border-bottom-right-radius: 6rpx;
+}
+.is-ai .chat-bubble {
+  background: var(--fill-blue);
+  color: var(--ink);
+  border-bottom-left-radius: 6rpx;
+  border: 1rpx solid var(--line);
+}
+.is-tappable .chat-bubble {
+  /* 点按朗读 */
+}
+.chat-caret {
+  color: var(--ink-blue);
+  animation: blink 0.8s steps(1) infinite;
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* 反馈卡 */
+.chat-feedback {
+  max-width: 84%;
+  margin-top: 10rpx;
+  padding: 14rpx 20rpx;
+  border-radius: 18rpx;
+  background: #fff;
+  border: 1rpx solid var(--line);
+}
+.fb-line {
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.fb-label {
+  color: var(--muted);
+  font-weight: 600;
+}
+.fb-good {
+  color: var(--ink-green);
+}
+.fb-score {
+  color: var(--ink-blue);
+}
+.fb-tip {
+  color: var(--ink-amber);
+}
+
+/* 输入区 */
+.chat-bar {
+  flex: none;
+  border-top: 1rpx solid var(--line);
+  padding-top: 14rpx;
+  background: var(--paper);
+}
+.chat-tools {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 14rpx;
+}
+.chat-tool {
+  font-size: 24rpx;
+  color: var(--ink-blue);
+  background: var(--fill-blue);
+  border-radius: 999rpx;
+  padding: 8rpx 20rpx;
+}
+.chat-tool-primary {
+  color: var(--ink-green);
+  background: var(--fill-green);
+}
+.chat-input-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius-btn);
+  padding: 16rpx 22rpx;
+  font-size: 28rpx;
+}
+.chat-send {
+  flex: none;
+  padding: 16rpx 32rpx;
+  border-radius: var(--radius-btn);
+  background: var(--ink);
+  color: #fff;
+  font-size: 28rpx;
+}
+.chat-send.is-disabled {
+  opacity: 0.4;
+}

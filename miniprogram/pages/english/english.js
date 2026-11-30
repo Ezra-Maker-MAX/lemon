@@ -87,6 +87,10 @@ Page({
     wx.navigateTo({ url: "/pages/en-stats/en-stats" });
   },
 
+  goChat() {
+    wx.navigateTo({ url: "/pages/chat/chat" });
+  },
+
   goWrongReview() {
     if (!this.data.wrongCount) {
       wx.showToast({ title: "错词池是空的，先来一轮报默吧", icon: "none" });

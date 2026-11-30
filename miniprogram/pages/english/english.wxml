@@ -51,5 +51,6 @@
       <view class="en-wrong-badge {{wrongCount ? '' : 'is-empty'}}">{{wrongCount}}</view>
     </view>
     <view class="en-stats-link" bindtap="goStats">📊 错词统计</view>
+    <view class="en-chat-link" bindtap="goChat">💬 口语陪练 · 8 个生活场景开口说</view>
   </view>
 </view>

@@ -108,3 +108,14 @@
   font-weight: 600;
   padding: 8rpx 0;
 }
+
+.en-chat-link {
+  margin-top: 12rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--ink-blue);
+  font-weight: 600;
+  padding: 16rpx;
+  background: var(--fill-blue);
+  border-radius: var(--radius-btn);
+}

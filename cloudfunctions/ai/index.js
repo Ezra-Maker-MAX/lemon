@@ -2,6 +2,7 @@
    action = "tts" → 腾讯云基础语音合成 TextToVoice，返回 base64 mp3
    action = "ocr" → 通用手写体识别 GeneralHandwritingOCR，返回识别行数组
    action = "explain" → 词解读：经 Agnes AI（OpenAI 兼容 /chat/completions）
+   action = "chat" → 口语陪练：多轮对话，返回 reply/better/score/tip
    LLM 配置：优先环境变量 AGNES_API_KEY，否则读同目录 llm.json（gitignore）
    腾讯云密钥：优先环境变量 TENCENT_SECRET_ID/KEY，否则读同目录 secret.json（gitignore） */
 const cloud = require("wx-server-sdk");
@@ -45,6 +46,32 @@ async function callLLM(cfg, prompt, maxTokens) {
   }, body);
   if (status !== 200 || !json.choices || !json.choices.length) {
     throw new Error("解读服务异常(" + status + ")");
+  }
+  return String(json.choices[0].message.content || "").trim();
+}
+
+/* 多轮对话：system + 历史 messages → 结构化 JSON 回复。
+   复用 Agnes，但传完整 messages 数组以维持上下文（callLLM 只发单条）。 */
+async function chatLLM(cfg, system, history, maxTokens) {
+  const messages = [{ role: "system", content: system }];
+  for (const m of (history || []).slice(-12)) {
+    if (m && (m.role === "user" || m.role === "assistant")) {
+      messages.push({ role: m.role, content: String(m.content || "").slice(0, 800) });
+    }
+  }
+  const body = JSON.stringify({
+    model: cfg.model,
+    messages,
+    temperature: 0.5,
+    max_tokens: maxTokens || 300,
+  });
+  const { status, json } = await httpJson(cfg.baseUrl + "/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` },
+    timeout: 55000,
+  }, body);
+  if (status !== 200 || !json.choices || !json.choices.length) {
+    throw new Error("陪练服务异常(" + status + ")");
   }
   return String(json.choices[0].message.content || "").trim();
 }
@@ -221,6 +248,40 @@ exports.main = async (event) => {
       });
       const lines = (res.TextDetections || []).map((d) => d.DetectedText);
       return { code: "OK", lines };
+    }
+
+    /* 口语陪练：多轮场景对话，返回 reply/better/score/tip 结构化 JSON */
+    if (event.action === "chat") {
+      const cfg = loadLLMConfig();
+      if (!cfg) return { code: "NO_KEY", message: "陪练需要配置 Agnes 密钥" };
+      const system = String(event.system || "").slice(0, 3000);
+      if (!system) return { code: "BAD_PARAM", message: "缺少场景设定" };
+      const history = Array.isArray(event.history) ? event.history : [];
+      try {
+        const raw = await chatLLM(cfg, system, history, 300);
+        // 剥离 markdown 围栏 / 取首尾大括号，兼容模型偶发的 ```json 包裹
+        let txt = raw.replace(/^```(?:json)?\s*|```$/g, "").trim();
+        const a = txt.indexOf("{"), b = txt.lastIndexOf("}");
+        if (a >= 0 && b > a) txt = txt.slice(a, b + 1);
+        let data;
+        try {
+          data = JSON.parse(txt);
+        } catch (e) {
+          // 解析失败：整段当作角色台词，避免崩溃
+          data = { reply: String(raw).slice(0, 300), better: "", score: 0, tip: "" };
+        }
+        return {
+          code: "OK",
+          data: {
+            reply: String(data.reply || "").slice(0, 500),
+            better: String(data.better || "").slice(0, 300),
+            score: Math.max(0, Math.min(100, Number(data.score) || 0)),
+            tip: String(data.tip || "").slice(0, 200),
+          },
+        };
+      } catch (e) {
+        return { code: "LLM_ERROR", message: String(e.message || e).slice(0, 120) };
+      }
     }
 
     if (event.action === "explain") {
